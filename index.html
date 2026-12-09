@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vocab Study</title>
+<style>
+:root { --bg:#e6ebf1; --card:#fffdf7; --rule:#cfdcee; --margin:#e07a6f; --ink:#1f2733; --muted:#5d6878; --accent:#2f5d8a; --good:#2e7d4f; --bad:#c0392b; }
+@media (prefers-color-scheme: dark) { :root { --bg:#171c24; --card:#232a35; --rule:#313c4e; --margin:#b5594f; --ink:#e6e9ef; --muted:#9aa5b5; --accent:#8db4e0; --good:#6fcf97; --bad:#ff8a80; } }
+[hidden] { display:none !important; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.55 Georgia, "Times New Roman", serif; }
+main { max-width:620px; margin:0 auto; padding:28px 16px 60px; }
+h1 { font:800 32px/1.2 system-ui, sans-serif; margin:0 0 18px; }
+button, select, input { font:16px system-ui, sans-serif; color:var(--ink); }
+button { background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:11px 16px; cursor:pointer; }
+button.main { background:var(--accent); border-color:var(--accent); color:var(--card); font-weight:600; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+select, input { width:100%; padding:12px; border:1px solid var(--rule); border-radius:8px; background:var(--card); }
+input { text-transform:uppercase; letter-spacing:.06em; font-size:22px; font-weight:700; }
+.row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:14px 0; }
+.small { color:var(--muted); font:15px/1.4 system-ui, sans-serif; }
+.term { font:800 24px/1.3 system-ui, sans-serif; letter-spacing:.05em; }
+#timer { margin-left:auto; font:800 22px system-ui, sans-serif; }
+/* The flashcard: a ruled index card */
+.card { background:var(--card) repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px); border-top:4px solid var(--margin);
+        border-radius:4px; padding:20px 22px; min-height:200px; margin:14px 0; box-shadow:0 2px 0 var(--rule); line-height:32px; }
+.card p { margin:0 0 8px; }
+.hint { color:var(--accent); font-style:italic; }
+.good { color:var(--good); font-weight:700; }
+.bad { color:var(--bad); }
+mark { background:none; color:var(--bad); text-decoration:underline; }
+li { margin:12px 0; }
+</style>
+</head>
+<body>
+<main>
+
+<section id="home">
+  <h1>Vocab Study</h1>
+  <select id="set" aria-label="Pick a set"></select>
+  <div class="row">
+    <button class="main" onclick="startCards()">Flashcards</button>
+    <button class="main" onclick="startTest(false)">Practice test</button>
+    <button class="main" onclick="startTest(true)">Hard test (15 min)</button>
+    <button onclick="problems()">Problem words</button>
+  </div>
+  <button id="reset">Reset my progress</button>
+</section>
+
+<section id="cards" hidden>
+  <div class="row"><button onclick="home()">Home</button><span id="cardCount" class="small"></span></div>
+  <div class="card" onclick="flip()">
+    <p id="cardDef"></p>
+    <p id="cardTerm" class="term"></p>
+    <p id="cardHint" class="hint"></p>
+  </div>
+  <div class="row"><button class="main" onclick="flip()">Flip</button><button onclick="$('cardHint').hidden = false">💡 Hint</button></div>
+  <div class="row" id="piles"></div>
+</section>
+
+<section id="test" hidden>
+  <div class="row"><button onclick="home()">Home</button><span id="qCount" class="small"></span><span id="timer"></span></div>
+  <div class="card"><p id="qDef"></p><p id="qHint" class="hint"></p></div>
+  <input id="answer" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Type the word">
+  <div class="row"><button class="main" onclick="check()">Check</button><button id="testBulb" onclick="$('qHint').hidden = false">💡 Hint</button></div>
+  <div id="feedback"></div>
+</section>
+
+<section id="results" hidden>
+  <h1 id="resTitle"></h1>
+  <p id="resLine"></p>
+  <ol id="resList"></ol>
+  <button class="main" onclick="home()">Home</button>
+</section>
+
+</main>
+<script src="sets.js"></script>
+<script src="hints.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
