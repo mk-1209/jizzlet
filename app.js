@@ -191,10 +191,12 @@ function finishTest() {
   stop();
   if (mode === "hard") queue.slice(pos).forEach(c => { if (!missed.has(c.term)) missed.set(c.term, ""); });
   if (!total) return results("No cards here", EMPTY, []);
+  log(mode === "hard" ? "Hard test" : "Practice test", total - missed.size, total);
   results(mode === "hard" ? "Hard test done" : "Practice done",
     `${total - missed.size} of ${total} right` + (mode === "hard" ? "." : " on the first try."), missedList());
 }
 function finishDrill() {
+  log("Drilling", streak, null);
   results("Three strikes", `Your streak: ${streak}. Your best: ${best(streak)}.`, missedList());
 }
 
@@ -217,9 +219,90 @@ document.addEventListener("keydown", e => {
   else if (["1", "2", "3", "4"].includes(e.key)) pick(+e.key - 1);
 });
 
+// ---------- Score history (the dashboard sidebar will read this) ----------
+function log(kind, score, total) {
+  try {
+    const h = JSON.parse(localStorage.getItem("vocab-history")) || [];
+    h.unshift({ deck: deck.name, kind, score, total, date: new Date().toISOString() });
+    localStorage.setItem("vocab-history", JSON.stringify(h.slice(0, 200)));
+  } catch {}
+}
+
+// ---------- Unit test (questions.js) and last-minute review (reviews.js) ----------
+const LETTERS = "ABCDE";
+const testFor = () => (typeof TESTS === "undefined" ? [] : TESTS).find(t => t.deck === deck.name);
+const reviewFor = () => (typeof REVIEWS === "undefined" ? [] : REVIEWS).find(r => r.deck === deck.name);
+let uq = [], ui = 0, uRight = 0, uWrong = [], uTimed = false, uDone = false;
+
+function navExtras() { // only show the test and review buttons if this deck has them
+  $("unitBtn").hidden = $("unitTimedBtn").hidden = !testFor();
+  $("revBtn").hidden = !reviewFor();
+}
+function startUnit(timed) {
+  const t = testFor(); if (!t) return startCards();
+  mode = "unit"; again = () => startUnit(timed); stop();
+  uTimed = timed; uq = shuffle(t.questions); ui = 0; uRight = 0; uWrong = [];
+  $("uTimer").hidden = !timed;
+  if (timed) { // 1 minute per question, like the AP exam
+    const end = Date.now() + uq.length * 60000;
+    const tick = () => {
+      const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      $("uTimer").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      if (!s) finishUnit();
+    };
+    tick(); timer = setInterval(tick, 1000);
+  }
+  show("unit"); drawUnit();
+}
+function drawUnit() {
+  if (ui >= uq.length) return finishUnit();
+  const q = uq[ui]; uDone = false;
+  $("uCount").textContent = `Question ${ui + 1} of ${uq.length}` + (uTimed ? "" : `, ${uRight} right so far`);
+  $("uSrc").textContent = q.src;
+  $("uQ").textContent = q.q;
+  $("uImg").innerHTML = (q.img || []).map(f => `<img src="${f}" alt="Picture for this question">`).join("");
+  $("uChoices").innerHTML = q.c.map((c, n) => `<button class="choice" onclick="answer(${n})"><b>${LETTERS[n]}</b>${c}</button>`).join("");
+  $("uWhy").innerHTML = "";
+}
+function answer(n) {
+  if (uDone || mode !== "unit") return;
+  const q = uq[ui], right = n === q.a; uDone = true;
+  if (right) uRight++; else uWrong.push([q, n]);
+  if (uTimed) { ui++; return drawUnit(); } // timed: explanations wait until the end
+  const b = $("uChoices").children;
+  b[q.a].classList.add("right"); if (!right) b[n].classList.add("wrong");
+  $("uWhy").innerHTML = `<p class="${right ? "good" : "bad"}">${right ? "Correct." : "Not quite. The answer is " + LETTERS[q.a] + "."}</p>
+    <p class="why">${q.why}</p><button class="main" onclick="nextQ()">Next question</button>`;
+}
+function nextQ() { ui++; drawUnit(); }
+function finishUnit() {
+  stop();
+  if (mode !== "unit") return;
+  uq.slice(ui).forEach(q => uWrong.push([q, -1])); // timed out: unanswered count as wrong
+  mode = "unitDone";
+  log(uTimed ? "Unit test (timed)" : "Unit test", uRight, uq.length);
+  results(uTimed ? "Timed unit test done" : "Unit test done", `${uRight} of ${uq.length} right.`,
+    uWrong.map(([q, n]) => `<li><b>${esc(q.q)}</b><br><span class="small">You picked ${n < 0 ? "nothing" : LETTERS[n]}. Answer: ${LETTERS[q.a]}, ${esc(q.c[q.a])}</span><p class="why">${q.why}</p></li>`));
+}
+function showReview() {
+  const r = reviewFor(); if (!r) return startCards();
+  mode = "review"; again = showReview; stop();
+  $("revBody").innerHTML = r.html;
+  const words = $("revBody").textContent.split(/\s+/).length;
+  $("revTime").textContent = `About ${Math.max(1, Math.round(words / 200))} minute read`;
+  show("review"); window.scrollTo(0, 0);
+}
+// Keyboard for the unit test: A-E (or 1-5) answers, Enter goes to the next question
+document.addEventListener("keydown", e => {
+  if (mode !== "unit" || $("unit").hidden || /INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Enter") { if (uDone && !uTimed) { e.preventDefault(); nextQ(); } return; }
+  const k = e.key.toUpperCase(), n = LETTERS.includes(k) ? LETTERS.indexOf(k) : "12345".indexOf(k);
+  if (k.length === 1 && n >= 0 && n < uq[ui].c.length) answer(n);
+});
+
 // ---------- Setup ----------
 $("set").innerHTML = DECKS.map((d, n) => `<option value="${n}">${d.name} (${d.cards.length} words)</option>`).join("");
-$("set").onchange = () => { deck = DECKS[$("set").value]; again(); };
+$("set").onchange = () => { deck = DECKS[$("set").value]; navExtras(); again(); };
 $("answer").onkeydown = e => { if (e.key === "Enter") check(); };
 $("reset").onclick = () => { if (confirm(`Clear your progress for ${deck.name}?`)) { localStorage.removeItem(key()); localStorage.removeItem("vocab-best:" + deck.name); again(); } };
-drawFilter(); startCards();
+drawFilter(); navExtras(); startCards();

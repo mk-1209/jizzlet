@@ -46,7 +46,21 @@ h2 { font:700 19px system-ui, sans-serif; margin:26px 0 12px; }
 
 input { width:100%; max-width:520px; padding:12px; border:1px solid var(--rule); border-radius:8px; background:var(--card);
         text-transform:uppercase; letter-spacing:.06em; font-size:22px; font-weight:700; text-align:center; }
-#timer { font:800 22px system-ui, sans-serif; }
+#timer, #uTimer { font:800 22px system-ui, sans-serif; }
+
+/* Unit test and review: plain cards (no lines) since they mix text sizes and pictures */
+.plain { background:var(--card); line-height:1.55; padding:22px 24px; text-align:left; cursor:auto; }
+.plain p { margin:0 0 10px; }
+#uImg img { display:block; max-width:100%; margin:12px auto; border-radius:4px; background:#fff; }
+.choice { display:flex; gap:12px; width:100%; margin:8px 0; padding:12px 16px; text-align:left; font-size:16px; line-height:1.4; border-width:2px; }
+.choice b { color:var(--accent); }
+.choice.right { border-color:var(--good); }
+.choice.wrong { border-color:var(--bad); }
+.why { text-align:left; line-height:1.55; }
+.review h3 { font:700 19px system-ui, sans-serif; color:var(--accent); margin:22px 0 6px; }
+.review h3:first-child { margin-top:0; }
+.review ul { padding-left:20px; margin:0; }
+.review li { margin:6px 0; }
 .good { color:var(--good); font-weight:700; }
 .bad { color:var(--bad); }
 mark { background:none; color:var(--bad); text-decoration:underline; }
@@ -64,6 +78,9 @@ li { margin:12px 0; }
     <button onclick="startTest('hard')">Hard test (15 min)</button>
     <button onclick="startTest('drill')">Drilling — no, not like that</button>
     <button onclick="problems()">Problem words</button>
+    <button id="unitBtn" onclick="startUnit(false)">Unit test</button>
+    <button id="unitTimedBtn" onclick="startUnit(true)">Unit test (timed)</button>
+    <button id="revBtn" onclick="showReview()">Last-minute review</button>
     <button id="reset">Reset progress</button>
   </div>
   <div class="row" id="filter"></div>
@@ -92,6 +109,20 @@ li { margin:12px 0; }
   <div id="feedback"></div>
 </section>
 
+<section id="unit" hidden>
+  <div class="row"><span id="uCount" class="small"></span><span id="uTimer"></span></div>
+  <div class="card plain"><p id="uSrc" class="small"></p><p id="uQ"></p><div id="uImg"></div></div>
+  <div id="uChoices"></div>
+  <p class="small">Press A–E to answer, Enter for the next question</p>
+  <div id="uWhy"></div>
+</section>
+
+<section id="review" hidden>
+  <h1>Last-minute review</h1>
+  <p id="revTime" class="small"></p>
+  <div id="revBody" class="card plain review"></div>
+</section>
+
 <section id="results" hidden>
   <h1 id="resTitle"></h1>
   <p id="resLine"></p>
@@ -102,6 +133,8 @@ li { margin:12px 0; }
 
 <script src="sets.js"></script>
 <script src="hints.js"></script>
+<script src="questions.js"></script>
+<script src="reviews.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
